@@ -1,0 +1,1 @@
+{"description":"Derek's Game Lab — one hub for Derek's games: Play links, tester feedback, and a results summary for Derek.","engines":{"node":">=20"},"main":"server.js","name":"game-lab","private":true,"scripts":{"start":"node server.js"},"type":"commonjs","version":"0.1.0"}
