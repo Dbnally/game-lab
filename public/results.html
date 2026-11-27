@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Derek's Results — Game Lab</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0a1428;color:#eef2ff}
+  header{background:linear-gradient(180deg,#12275a,#0a1428);padding:24px 16px 16px;text-align:center;border-bottom:3px solid #e3b93c}
+  h1{margin:0;color:#ffd94e;font-size:1.8rem} main{max-width:820px;margin:0 auto;padding:16px}
+  a{color:#ffd94e} .wrap{overflow-x:auto} table{width:100%;border-collapse:collapse;background:#132344;border-radius:12px;overflow:hidden}
+  th,td{padding:10px 8px;text-align:center;border-bottom:1px solid #2b4478;font-size:.95rem} th{background:#1e3565;color:#fff} td:first-child,th:first-child{text-align:left;font-weight:700}
+  section{background:#132344;border:1px solid #2b4478;border-radius:16px;padding:18px;margin:20px 0}
+  h2{margin:0 0 8px;color:#fff} h3{color:#ffd94e;margin:16px 0 6px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px} .chip{background:#1e3565;border:1px solid #3b5a96;border-radius:999px;padding:6px 12px;font-size:.9rem}
+  .comment{border-top:1px solid #2b4478;padding:12px 0} .comment .head{color:#c7d2fe;font-size:.9rem} .comment p{margin:6px 0;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+  .verdict-more{color:#4ade80}.verdict-maybe{color:#ffd94e}.verdict-not{color:#fca5a5}
+</style>
+</head>
+<body>
+<header><h1>📊 Derek's Results</h1><p><a href="/">← Back to the games</a></p></header>
+<main>
+  <div class="wrap"><table id="compare"><thead><tr>
+    <th>Game</th><th>Plays</th><th>Feedback</th><th>Fun</th><th>Easy</th><th>Looks</th><th>Play again</th><th>% play more</th>
+  </tr></thead><tbody><tr><td colspan="8">Loading…</td></tr></tbody></table></div>
+  <div id="sections"></div>
+</main>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const VERDICT_LABEL = { more:"I'd play more", maybe:'Maybe', not:'Not for me' };
+const star = n => n ? '★ ' + Number(n).toFixed(1) : '—';
+const chips = list => list && list.length ? `<div class="chips">${list.map(t=>`<span class="chip">${esc(t.theme)} ×${t.count}</span>`).join('')}</div>` : '<p>None yet.</p>';
+
+(async () => {
+  const s = await (await fetch('/api/summary')).json();
+  const games = Object.values(s.games);
+  document.querySelector('#compare tbody').innerHTML = games.map(g => `<tr>
+    <td>${esc(g.name)}</td><td>${g.plays}</td><td>${g.count}</td><td>${star(g.avg.fun)}</td><td>${star(g.avg.easy)}</td>
+    <td>${star(g.avg.looks)}</td><td>${star(g.avg.again)}</td><td>${g.count ? g.pctMore + '%' : '—'}</td></tr>`).join('');
+  document.getElementById('sections').innerHTML = games.map(g => `
+    <section>
+      <h2>${esc(g.name)}</h2>
+      <p>${g.plays} plays · ${g.count} feedback · Verdicts: ${g.verdicts.more} play more / ${g.verdicts.maybe} maybe / ${g.verdicts.not} not for me</p>
+      <h3>👍 Top liked themes</h3>${chips(g.likedThemes)}
+      <h3>👎 Top disliked themes</h3>${chips(g.dislikedThemes)}
+      <h3>Recent comments</h3>
+      ${g.recent.length ? g.recent.map(f => `<div class="comment">
+        <div class="head">${esc(f.testerName || 'Anonymous')} · ${esc(new Date(f.createdAt).toLocaleString())} · <span class="verdict-${esc(f.verdict)}">${esc(VERDICT_LABEL[f.verdict] || f.verdict)}</span> · ★ Fun ${f.ratings.fun} · Easy ${f.ratings.easy} · Looks ${f.ratings.looks} · Again ${f.ratings.again}</div>
+        ${f.liked ? `<p>👍 ${esc(f.liked)}</p>` : ''}${f.disliked ? `<p>👎 ${esc(f.disliked)}</p>` : ''}${f.idea ? `<p>💡 ${esc(f.idea)}</p>` : ''}
+      </div>`).join('') : '<p>No feedback yet.</p>'}
+    </section>`).join('');
+})();
+</script>
+</body>
+</html>
